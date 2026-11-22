@@ -266,6 +266,11 @@ final class HoloService {
         ClickBoxes.Box box = boxes.get(hologram);
         if (box != null && box.owner().equals(viewer.getUniqueId())) {
             ClickBoxes.spawn(viewer, box);
+            if (boxes.get(hologram) != box) {
+                // Hologramme retiré sur le thread principal pendant l'envoi : sa zone, invisible, resterait chez le
+                // client et prendrait ses clics à la place des blocs derrière elle
+                ClickBoxes.destroy(viewer, box);
+            }
         }
     }
 
