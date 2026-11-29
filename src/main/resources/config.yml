@@ -95,7 +95,8 @@ new-tip:
   # Message (messages.yml : new-tip) quand un conseil jamais vu apparaît.
   # Le tout premier conseil d'un joueur n'est pas annoncé.
   announce: true
-  # Son joué avec ce message. Laisser vide pour aucun son.
-  sound: BLOCK_NOTE_BLOCK_PLING
-  sound-volume: 0.6
-  sound-pitch: 1.4
+  # Son joué avec ce message (une astuce, pour le joueur seul) : nom du jeu (block.note_block.harp) ou ancien nom
+  # (BLOCK_NOTE_BLOCK_HARP). Vide ou none = aucun son.
+  sound: block.note_block.harp
+  sound-volume: 0.5
+  sound-pitch: 1.2

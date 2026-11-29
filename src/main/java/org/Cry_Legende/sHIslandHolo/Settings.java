@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHIslandHolo;
 
 import org.bukkit.Color;
+import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Display;
@@ -41,7 +42,7 @@ record Settings(int refreshTicks, boolean homeAnchor, Vector position, int viewD
             logger.warning("hologram.anchor invalide (« " + anchor + " »), home utilisé.");
             anchor = "home";
         }
-        String sound = config.getString("new-tip.sound", "");
+        String sound = config.getString("new-tip.sound", "block.note_block.harp");
         return new Settings(
                 Math.max(1, config.getInt("refresh-seconds", 3)) * 20,
                 anchor.equals("home"),
@@ -63,9 +64,9 @@ record Settings(int refreshTicks, boolean homeAnchor, Vector position, int viewD
                 (float) config.getDouble("click-box.line-height", 0.25),
                 Math.max(0, config.getLong("click-box.cooldown-ms", 500)),
                 config.getBoolean("new-tip.announce", true),
-                sound == null || sound.isBlank() ? null : sound.trim().toLowerCase(Locale.ROOT),
-                (float) config.getDouble("new-tip.sound-volume", 0.6),
-                (float) config.getDouble("new-tip.sound-pitch", 1.4),
+                soundKey(sound, logger),
+                (float) Math.clamp(config.getDouble("new-tip.sound-volume", 0.5), 0, 4),
+                (float) Math.clamp(config.getDouble("new-tip.sound-pitch", 1.2), 0.5, 2),
                 loadTips(tipsSection, logger));
     }
 
@@ -125,6 +126,26 @@ record Settings(int refreshTicks, boolean homeAnchor, Vector position, int viewD
             return new Vector(Double.parseDouble(parts[0].trim()), Double.parseDouble(parts[1].trim()),
                     Double.parseDouble(parts[2].trim()));
         } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Clé du son jouée au joueur : le nom du jeu (« block.note_block.harp ») ou l'ancien nom (BLOCK_NOTE_BLOCK_HARP).
+     * Vide ou « none » : aucun son.
+     */
+    private static String soundKey(String raw, Logger logger) {
+        if (raw == null || raw.isBlank() || raw.trim().equalsIgnoreCase("none")) {
+            return null;
+        }
+        String name = raw.trim();
+        if (name.indexOf('.') >= 0 || name.indexOf(':') >= 0) {
+            return name.toLowerCase(Locale.ROOT);
+        }
+        try {
+            return ((Sound) Sound.class.getField(name.toUpperCase(Locale.ROOT)).get(null)).getKey().asString();
+        } catch (ReflectiveOperationException | ClassCastException e) {
+            logger.warning("new-tip.sound invalide (« " + raw + " »), aucun son.");
             return null;
         }
     }
