@@ -21,7 +21,7 @@ Quand un joueur se trouve sur sa propre île, un hologramme FancyHolograms visib
 - Les conseils cachés et déjà vus sont retenus par joueur (données du joueur, rien en base).
 - Un conseil jamais vu est annoncé dans le chat, sauf le tout premier.
 - Les hologrammes ne sont pas sauvegardés par FancyHolograms : ils sont recréés à chaque passage sur l'île et retirés quand le joueur la quitte.
-- L'hologramme se place devant le point d'apparition de l'île (`/is sethome`), dans la direction de son regard, à 3,5 blocs : un joueur en survie qui arrive sur l'île le clique sans bouger. `hologram.anchor: center` remet l'ancienne position (centre de l'île + décalage), et un conseil peut garder sa propre position (`position` dans `tips.yml`).
+- L'hologramme se place devant le point d'apparition de l'île (`/is sethome`), dans la direction de son regard, à 3,5 blocs : un joueur en survie qui arrive sur l'île le clique sans bouger. `hologram.anchor: center` place l'hologramme au centre de l'île, avec un décalage (`hologram.position`), et un conseil peut garder sa propre position (`position` dans `tips.yml`).
 - Hologramme enfoui (île construite à sa place) : à sa création, il prend la place libre la plus proche, d'abord celles encore à portée de clic, puis plus haut, puis autour du joueur. La recherche ne se fait qu'à la création, jamais en continu, et ne charge aucun chunk.
 
 La zone cliquable est une entité « interaction » envoyée en paquets au seul joueur concerné : elle n'existe pas côté serveur.
@@ -35,11 +35,11 @@ Utilisé sur : **Opale**.
 
 ## Commandes
 
-| Commande | Permission | Effet |
-|---|---|---|
-| `/conseil` (alias `/conseils`) | `shislandholo.conseil` (tous) | Réaffiche tous les conseils cachés |
-| `/conseil cacher` | `shislandholo.conseil` (tous) | Cache le conseil affiché (joueurs Bedrock, sans clic) |
-| `/shislandholo reload` | `shislandholo.admin.reload` (op) | Recharge les trois fichiers ; un fichier invalide annule le rechargement et garde l'ancienne configuration |
+| Commande | Alias | Description | Permission |
+|---|---|---|---|
+| `/conseil` | `/conseils` | Réaffiche tous les conseils cachés. | `shislandholo.conseil` |
+| `/conseil cacher` | `/conseils cacher` | Cache le conseil affiché (joueurs Bedrock, sans clic). | `shislandholo.conseil` |
+| `/shislandholo reload` | — | Recharge les trois fichiers ; un fichier invalide annule le rechargement et garde la configuration en place. | `shislandholo.admin.reload` |
 
 ## Permissions
 
@@ -51,7 +51,7 @@ Utilisé sur : **Opale**.
 
 ## Configuration
 
-Cliquez sur un fichier pour l'ouvrir :
+Fichiers par défaut, avec des valeurs d'exemple. Cliquez sur un fichier pour l'ouvrir :
 
 <pre>
 plugins/SHIslandHolo/
