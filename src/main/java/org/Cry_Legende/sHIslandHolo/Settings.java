@@ -1,6 +1,8 @@
 package org.Cry_Legende.sHIslandHolo;
 
 import org.bukkit.Color;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -142,12 +144,13 @@ record Settings(int refreshTicks, boolean homeAnchor, Vector position, int viewD
         if (name.indexOf('.') >= 0 || name.indexOf(':') >= 0) {
             return name.toLowerCase(Locale.ROOT);
         }
-        try {
-            return ((Sound) Sound.class.getField(name.toUpperCase(Locale.ROOT)).get(null)).getKey().asString();
-        } catch (ReflectiveOperationException | ClassCastException e) {
+        Sound sound = NomsJeu.son(name, null, null);
+        NamespacedKey key = sound == null ? null : Registry.SOUND_EVENT.getKey(sound);
+        if (key == null) {
             logger.warning("new-tip.sound invalide (« " + raw + " »), aucun son.");
             return null;
         }
+        return key.asString();
     }
 
     private static Color parseBackground(String text, Logger logger) {

@@ -172,8 +172,9 @@ final class HoloService {
             return;
         }
         // La zone doit être connue avant que FancyHolograms montre l'hologramme (HologramShowEvent)
-        if (settings.clickBox()) {
-            boxes.register(name, new ClickBoxes.Box(ClickBoxes.newEntityId(), UUID.randomUUID(), player.getUniqueId(),
+        int boxId = settings.clickBox() ? ClickBoxes.newEntityId() : -1;
+        if (boxId != -1) {
+            boxes.register(name, new ClickBoxes.Box(boxId, UUID.randomUUID(), player.getUniqueId(),
                     location.clone(), settings.clickWidth() * settings.scale(), height));
         }
         Visibility.ManualVisibility.addDistantViewer(name, player.getUniqueId());

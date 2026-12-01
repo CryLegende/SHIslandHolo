@@ -34,12 +34,10 @@ public class SHIslandHolo extends JavaPlugin implements TabCompleter {
 
     @Override
     public void onEnable() {
-        saveDefaultConfig();
         saveResourceIfAbsent("tips.yml");
-        saveResourceIfAbsent("messages.yml");
         placeholderApi = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI");
 
-        boxes = new ClickBoxes();
+        boxes = new ClickBoxes(getLogger());
         holos = new HoloService(this, boxes);
         try {
             Loaded loaded = readFiles();
@@ -115,20 +113,25 @@ public class SHIslandHolo extends JavaPlugin implements TabCompleter {
         return new Loaded(Settings.load(config, tips.getConfigurationSection("tips"), getLogger()), new Messages(loadedMessages));
     }
 
-    /** Fichier du dossier du plugin lu strictement (erreur de syntaxe signalée), complété par les valeurs du jar. */
+    /**
+     * Fichier du dossier du plugin lu strictement (erreur de syntaxe signalée). config.yml et messages.yml reçoivent
+     * les options nouvelles du jar et prennent ses valeurs par défaut ; tips.yml n'a ni l'un ni l'autre : le complément
+     * du jar rendrait aux conseils les clés qu'on y a retirées.
+     */
     private YamlConfiguration readYaml(String name) throws ConfigException {
-        YamlConfiguration yaml = new YamlConfiguration();
         try {
+            if (!name.equals("tips.yml")) {
+                return FichierConfig.charger(this, name);
+            }
+            YamlConfiguration yaml = new YamlConfiguration();
             yaml.load(new File(getDataFolder(), name));
+            return yaml;
         } catch (IOException | InvalidConfigurationException e) {
-            String reason = e.getMessage() == null ? e.toString() : e.getMessage().lines().findFirst().orElse("");
+            // FichierConfig met le nom du fichier devant l'erreur : l'erreur d'origine est dans la cause
+            Throwable shown = e.getCause() instanceof InvalidConfigurationException cause ? cause : e;
+            String reason = shown.getMessage() == null ? shown.toString() : shown.getMessage().lines().findFirst().orElse("");
             throw new ConfigException(name, reason);
         }
-        if (!name.equals("tips.yml")) {
-            // tips.yml n'a pas de valeurs par défaut : le complément du jar rendrait aux conseils les clés qu'on y a retirées
-            yaml.setDefaults(bundled(name));
-        }
-        return yaml;
     }
 
     private YamlConfiguration bundled(String name) {

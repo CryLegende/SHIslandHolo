@@ -27,11 +27,16 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
+import java.util.logging.Logger;
 
 /**
  * Zones cliquables des hologrammes : une entité « interaction » qui n'existe que chez le joueur concerné,
  * envoyée quand FancyHolograms lui montre son hologramme et retirée quand il le cache.
  * Les clics arrivent sur le thread réseau : seules des maps concurrentes y sont lues.
+ * <p>
+ * Seule classe qui parle au protocole (PacketEvents). À la première erreur (PacketEvents ou le jeu mis à jour
+ * sans elle), les zones cliquables sont coupées avec un avertissement dans la console : les conseils restent
+ * affichés et /conseil cacher marche toujours.
  */
 final class ClickBoxes {
 
@@ -44,56 +49,111 @@ final class ClickBoxes {
     record Box(int entityId, UUID entityUuid, UUID owner, Location location, float width, float height) {
     }
 
+    private static volatile boolean broken;
+    private static Logger logger;
+
     private final Map<String, Box> byHologram = new ConcurrentHashMap<>();
     private final Map<Integer, Box> byEntity = new ConcurrentHashMap<>();
     private PacketListenerCommon listener;
 
+    ClickBoxes(Logger log) {
+        logger = log;
+    }
+
+    /** Faux une fois les zones cliquables coupées par une erreur de PacketEvents. */
+    static boolean available() {
+        return !broken;
+    }
+
+    private static void fail(Throwable e) {
+        if (broken) {
+            return;
+        }
+        broken = true;
+        if (logger != null) {
+            logger.warning("Zones cliquables des hologrammes coupées, PacketEvents ne répond plus comme prévu ("
+                    + e + ") : les conseils restent affichés, /conseil cacher marche toujours.");
+        }
+    }
+
+    /** Identifiant d'entité libre, ou -1 si les zones cliquables sont coupées. */
     static int newEntityId() {
-        return SpigotReflectionUtil.generateEntityId();
+        if (broken) {
+            return -1;
+        }
+        try {
+            return SpigotReflectionUtil.generateEntityId();
+        } catch (Throwable e) {
+            fail(e);
+            return -1;
+        }
     }
 
     /** Écoute les clics sur les zones ; « onClick » reçoit le propriétaire et vrai pour un clic gauche. */
     void listen(BiConsumer<UUID, Boolean> onClick) {
+        try {
+            register(onClick);
+        } catch (Throwable e) {
+            fail(e);
+        }
+    }
+
+    private void register(BiConsumer<UUID, Boolean> onClick) {
         listener = PacketEvents.getAPI().getEventManager().registerListener(new PacketListenerAbstract(PacketListenerPriority.NORMAL) {
             @Override
             public void onPacketReceive(PacketReceiveEvent event) {
-                int entityId;
-                boolean left;
-                if (event.getPacketType() == PacketType.Play.Client.ATTACK) {
-                    // Depuis 26.1, le clic gauche sur une entité a son propre paquet
-                    entityId = new WrapperPlayClientAttack(event).getEntityId();
-                    left = true;
-                } else if (event.getPacketType() == PacketType.Play.Client.INTERACT_ENTITY) {
-                    WrapperPlayClientInteractEntity packet = new WrapperPlayClientInteractEntity(event);
-                    entityId = packet.getEntityId();
-                    left = packet.getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK;
-                    if (!left && packet.getHand() != InteractionHand.MAIN_HAND) {
-                        // Seule la main principale compte ; le paquet de l'autre main est tout de même bloqué
-                        if (byEntity.containsKey(entityId)) {
-                            event.setCancelled(true);
-                        }
-                        return;
-                    }
-                } else {
+                if (broken) {
                     return;
                 }
-                Box box = byEntity.get(entityId);
-                if (box == null) {
-                    return;
-                }
-                // Entité inconnue du serveur : le paquet s'arrête ici
-                event.setCancelled(true);
-                if (box.owner().equals(event.getUser().getUUID())) {
-                    // Avant 26.1, un clic droit envoie INTERACT_AT puis INTERACT : le délai entre deux clics garde le premier
-                    onClick.accept(box.owner(), left);
+                try {
+                    receive(event, onClick);
+                } catch (Throwable e) {
+                    fail(e);
                 }
             }
         });
     }
 
+    private void receive(PacketReceiveEvent event, BiConsumer<UUID, Boolean> onClick) {
+        int entityId;
+        boolean left;
+        if (event.getPacketType() == PacketType.Play.Client.ATTACK) {
+            // Depuis 26.1, le clic gauche sur une entité a son propre paquet
+            entityId = new WrapperPlayClientAttack(event).getEntityId();
+            left = true;
+        } else if (event.getPacketType() == PacketType.Play.Client.INTERACT_ENTITY) {
+            WrapperPlayClientInteractEntity packet = new WrapperPlayClientInteractEntity(event);
+            entityId = packet.getEntityId();
+            left = packet.getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK;
+            if (!left && packet.getHand() != InteractionHand.MAIN_HAND) {
+                // Seule la main principale compte ; le paquet de l'autre main est tout de même bloqué
+                if (byEntity.containsKey(entityId)) {
+                    event.setCancelled(true);
+                }
+                return;
+            }
+        } else {
+            return;
+        }
+        Box box = byEntity.get(entityId);
+        if (box == null) {
+            return;
+        }
+        // Entité inconnue du serveur : le paquet s'arrête ici
+        event.setCancelled(true);
+        if (box.owner().equals(event.getUser().getUUID())) {
+            // Avant 26.1, un clic droit envoie INTERACT_AT puis INTERACT : le délai entre deux clics garde le premier
+            onClick.accept(box.owner(), left);
+        }
+    }
+
     void close() {
         if (listener != null) {
-            PacketEvents.getAPI().getEventManager().unregisterListener(listener);
+            try {
+                PacketEvents.getAPI().getEventManager().unregisterListener(listener);
+            } catch (Throwable ignored) {
+                // PacketEvents déjà arrêté ou incompatible : rien à retirer
+            }
             listener = null;
         }
     }
@@ -119,17 +179,28 @@ final class ClickBoxes {
     }
 
     static void spawn(Player viewer, Box box) {
-        Location at = box.location();
-        send(viewer, new WrapperPlayServerSpawnEntity(box.entityId(), Optional.of(box.entityUuid()), EntityTypes.INTERACTION,
-                new Vector3d(at.getX(), at.getY(), at.getZ()), 0.0f, 0.0f, 0.0f, 0, Optional.empty()));
-        send(viewer, new WrapperPlayServerEntityMetadata(box.entityId(), List.of(
-                new EntityData<>(WIDTH, EntityDataTypes.FLOAT, box.width()),
-                new EntityData<>(HEIGHT, EntityDataTypes.FLOAT, box.height()),
-                new EntityData<>(RESPONSIVE, EntityDataTypes.BOOLEAN, true))));
+        if (broken) {
+            return;
+        }
+        try {
+            Location at = box.location();
+            send(viewer, new WrapperPlayServerSpawnEntity(box.entityId(), Optional.of(box.entityUuid()), EntityTypes.INTERACTION,
+                    new Vector3d(at.getX(), at.getY(), at.getZ()), 0.0f, 0.0f, 0.0f, 0, Optional.empty()));
+            send(viewer, new WrapperPlayServerEntityMetadata(box.entityId(), List.of(
+                    new EntityData<>(WIDTH, EntityDataTypes.FLOAT, box.width()),
+                    new EntityData<>(HEIGHT, EntityDataTypes.FLOAT, box.height()),
+                    new EntityData<>(RESPONSIVE, EntityDataTypes.BOOLEAN, true))));
+        } catch (Throwable e) {
+            fail(e);
+        }
     }
 
     static void destroy(Player viewer, Box box) {
-        send(viewer, new WrapperPlayServerDestroyEntities(box.entityId()));
+        try {
+            send(viewer, new WrapperPlayServerDestroyEntities(box.entityId()));
+        } catch (Throwable e) {
+            fail(e);
+        }
     }
 
     private static void send(Player viewer, PacketWrapper<?> packet) {

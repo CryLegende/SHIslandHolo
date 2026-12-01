@@ -19,8 +19,9 @@ final class Messages {
 
     /** Envoie le message « key », chaque paire de « replacements » remplaçant {nom} par sa valeur. */
     void send(CommandSender to, String key, String... replacements) {
-        String text = file.getString(key, "");
-        if (text.isEmpty()) {
+        // Sans valeur par défaut dans l'appel : une clé absente du fichier du serveur prend le texte du jar
+        String text = file.getString(key);
+        if (text == null || text.isEmpty()) {
             return;
         }
         for (int i = 0; i + 1 < replacements.length; i += 2) {
