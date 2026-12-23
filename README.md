@@ -14,11 +14,13 @@
 
 ## Présentation
 
-Quand un joueur se trouve sur sa propre île, un hologramme FancyHolograms visible de lui seul y affiche le premier conseil de `tips.yml` qui lui correspond : niveau de l'île, nombre de membres, ou n'importe quelle comparaison de placeholders (défi en cours, votes...).
+Quand un joueur se trouve sur sa propre île, un hologramme FancyHolograms visible de lui seul y affiche le premier conseil de `tips.yml` qui lui correspond : niveau de l'île, nombre de membres, ou n'importe quelle comparaison de placeholders (quête en cours, votes...).
 
 - **Clic gauche** : cache ce conseil, le suivant prend sa place.
-- **Clic droit** : lance la commande du conseil (ouvrir les défis, les métiers, les améliorations...), ou le cache s'il n'en a pas.
-- Les conseils cachés et déjà vus sont retenus par joueur (données du joueur, rien en base).
+- **Clic droit** : lance la commande du conseil (ouvrir les quêtes, les métiers, les améliorations...), ou le cache s'il n'en a pas.
+- **Conseil suivi** : dès que le joueur a fait ce que le conseil demande, il disparaît tout seul et le suivant prend sa place. C'est une comparaison de placeholders par conseil (`done`), ou le clic droit lui-même quand le conseil demande seulement d'ouvrir quelque chose (`done-on-click`). Un conseil suivi ne revient pas, même si la comparaison redevient fausse ; un conseil sans l'une de ces clés reste jusqu'à ce qu'un autre passe devant lui.
+- Chaque membre de l'île a ses propres conseils : un placeholder de l'île (banque, shops) vaut pour tous, un placeholder du joueur (votes, métiers) seulement pour lui.
+- Les conseils cachés, suivis et déjà vus sont retenus par joueur (données du joueur, rien en base).
 - Un conseil jamais vu est annoncé dans le chat, sauf le tout premier.
 - Les hologrammes ne sont pas sauvegardés par FancyHolograms : ils sont recréés à chaque passage sur l'île et retirés quand le joueur la quitte.
 - L'hologramme se place devant le point d'apparition de l'île (`/is sethome`), dans la direction de son regard, à 3,5 blocs : un joueur en survie qui arrive sur l'île le clique sans bouger. `hologram.anchor: center` place l'hologramme au centre de l'île, avec un décalage (`hologram.position`), et un conseil peut garder sa propre position (`position` dans `tips.yml`).
@@ -37,7 +39,7 @@ Utilisé sur : **Opale**.
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
-| `/conseil` | `/conseils` | Réaffiche tous les conseils cachés. | `shislandholo.conseil` |
+| `/conseil` | `/conseils` | Réaffiche tous les conseils cachés, et ceux qui étaient suivis mais ne le sont plus. | `shislandholo.conseil` |
 | `/conseil cacher` | `/conseils cacher` | Cache le conseil affiché (joueurs Bedrock, sans clic). | `shislandholo.conseil` |
 | `/shislandholo reload` | — | Recharge les trois fichiers ; un fichier invalide annule le rechargement et garde la configuration en place. | `shislandholo.admin.reload` |
 
@@ -56,7 +58,7 @@ Fichiers par défaut, avec des valeurs d'exemple. Cliquez sur un fichier pour l'
 <pre>
 plugins/SHIslandHolo/
 ├── <a href="src/main/resources/config.yml">config.yml</a>     réglages : position, place libre, apparence, zone cliquable, annonce
-├── <a href="src/main/resources/tips.yml">tips.yml</a>       les conseils, leurs conditions et leurs commandes
+├── <a href="src/main/resources/tips.yml">tips.yml</a>       les conseils, leurs conditions, ce qui les termine et leurs commandes
 └── <a href="src/main/resources/messages.yml">messages.yml</a>   messages du chat
 </pre>
 

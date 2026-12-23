@@ -47,6 +47,8 @@ final class HoloService {
     private final HologramManager manager;
     private final ClickBoxes boxes;
     private final NamespacedKey hiddenKey;
+    /** Conseils suivis : retenus, pour qu'un conseil fait ne revienne pas (banque revidée, shop retiré...). */
+    private final NamespacedKey doneKey;
     private final NamespacedKey seenKey;
     private final Dimension normal;
     private final Map<UUID, Shown> shown = new HashMap<>();
@@ -60,6 +62,7 @@ final class HoloService {
         this.manager = FancyHologramsPlugin.get().getHologramManager();
         this.boxes = boxes;
         this.hiddenKey = new NamespacedKey(plugin, "hidden-tips");
+        this.doneKey = new NamespacedKey(plugin, "done-tips");
         this.seenKey = new NamespacedKey(plugin, "seen-tips");
         this.normal = normalDimension();
     }
@@ -130,6 +133,10 @@ final class HoloService {
         return tip.lines().size() * settings.lineHeight() * settings.scale() + 0.1f;
     }
 
+    boolean onOwnIsland(Player player) {
+        return ownIslandUnder(player) != null;
+    }
+
     /** Île du joueur, s'il se trouve dans son périmètre. */
     private static Island ownIslandUnder(Player player) {
         SuperiorPlayer superiorPlayer = SuperiorSkyblockAPI.getPlayer(player);
@@ -137,15 +144,23 @@ final class HoloService {
         return island != null && island.isInsideRange(player.getLocation()) ? island : null;
     }
 
+    /** Le premier conseil qui correspond au joueur, qu'il n'a ni caché ni suivi ; un conseil suivi est retenu au passage. */
     private Tip currentTip(Player player, Island island, Settings settings) {
         int level = island.getIslandLevel().intValue();
         int members = island.getIslandMembers(true).size();
-        Set<String> hidden = readSet(player.getPersistentDataContainer(), hiddenKey);
+        PersistentDataContainer pdc = player.getPersistentDataContainer();
+        Set<String> hidden = readSet(pdc, hiddenKey);
+        Set<String> done = readSet(pdc, doneKey);
         boolean placeholderApi = plugin.hasPlaceholderApi();
         for (Tip tip : settings.tips()) {
-            if (!hidden.contains(tip.id()) && tip.matches(player, level, members, placeholderApi)) {
+            if (hidden.contains(tip.id()) || done.contains(tip.id()) || !tip.matches(player, level, members, placeholderApi)) {
+                continue;
+            }
+            if (!tip.isDone(player, placeholderApi)) {
                 return tip;
             }
+            done.add(tip.id());
+            writeSet(pdc, doneKey, done);
         }
         return null;
     }
@@ -231,6 +246,10 @@ final class HoloService {
         if (!left && current.tip().click() != null) {
             // Comme si le joueur tapait la commande : bloqueurs de commandes et menus l'interceptent normalement
             player.chat("/" + current.tip().click());
+            if (current.tip().doneOnClick()) {
+                add(player.getPersistentDataContainer(), doneKey, current.tip().id());
+                refresh(player);
+            }
             return;
         }
         hide(player);
@@ -242,24 +261,26 @@ final class HoloService {
         if (current == null) {
             return false;
         }
-        PersistentDataContainer pdc = player.getPersistentDataContainer();
-        Set<String> hidden = readSet(pdc, hiddenKey);
-        hidden.add(current.tip().id());
-        writeSet(pdc, hiddenKey, hidden);
+        add(player.getPersistentDataContainer(), hiddenKey, current.tip().id());
         plugin.messages().send(player, "tip-hidden");
         refresh(player);
         return true;
     }
 
-    /** Réaffiche tous les conseils cachés ; faux s'il n'y en avait aucun. */
-    boolean restore(Player player) {
+    /**
+     * /conseil : oublie les conseils cachés, et les conseils suivis (ceux qui le sont toujours sont retenus de nouveau
+     * aussitôt). Rend la clé du message à envoyer au joueur.
+     */
+    String restore(Player player) {
         PersistentDataContainer pdc = player.getPersistentDataContainer();
-        if (readSet(pdc, hiddenKey).isEmpty()) {
-            return false;
-        }
+        boolean hidden = pdc.has(hiddenKey);
         pdc.remove(hiddenKey);
+        pdc.remove(doneKey);
         refresh(player);
-        return true;
+        if (onOwnIsland(player) && !shown.containsKey(player.getUniqueId())) {
+            return "all-done";
+        }
+        return hidden ? "tips-restored" : "nothing-hidden";
     }
 
     /** FancyHolograms montre un hologramme : la zone cliquable suit (appelé depuis n'importe quel thread). */
@@ -311,6 +332,12 @@ final class HoloService {
             }
         }
         return values;
+    }
+
+    private static void add(PersistentDataContainer pdc, NamespacedKey key, String value) {
+        Set<String> values = readSet(pdc, key);
+        values.add(value);
+        writeSet(pdc, key, values);
     }
 
     private static void writeSet(PersistentDataContainer pdc, NamespacedKey key, Set<String> values) {

@@ -3,8 +3,10 @@
 # ============================================================================
 #
 #  Les conseils sont lus dans l'ordre du fichier : le joueur voit le premier
-#  qui lui correspond et qu'il n'a pas caché. Quand il le cache (clic gauche,
-#  ou /conseil cacher), le suivant prend sa place.
+#  qui lui correspond et qu'il n'a ni caché ni déjà suivi (« done »). Quand il
+#  le cache (clic gauche, ou /conseil cacher) ou qu'il le suit, le suivant prend
+#  sa place. Ils sont donc rangés du plus haut niveau d'île au plus bas : un
+#  conseil qui se débloque passe devant les anciens.
 #
 #  Clés d'un conseil (toutes facultatives sauf « lines ») :
 #
@@ -12,6 +14,16 @@
 #    members     Membres de l'île, chef compris.  « 1 », « 2+ », « 1-3 »
 #    conditions  Liste de comparaisons évaluées avec PlaceholderAPI pour le
 #                joueur. Toutes doivent être vraies.
+#    done        Mêmes comparaisons, vraies quand le joueur a fait ce que
+#                demande le conseil : il disparaît tout seul, le suivant
+#                prend sa place, et il ne revient pas même si elles redeviennent
+#                fausses (/conseil le redemande). Sans cette clé, le conseil
+#                reste jusqu'à ce qu'un autre passe devant lui, ou qu'il soit caché.
+#                Chaque membre de l'île a ses propres conseils : un placeholder
+#                de l'île (banque, shops) vaut pour tous, un placeholder du
+#                joueur (votes, métiers) seulement pour lui.
+#    done-on-click  true : le conseil est suivi dès que le joueur a cliqué
+#                droit (il demandait seulement d'ouvrir « click »).
 #                Opérateurs : ==  !=  >=  <=  >  <  contains
 #                Les nombres se comparent comme des nombres, le reste comme
 #                du texte (sans tenir compte des majuscules).
@@ -31,51 +43,67 @@
 
 tips:
 
+  classement:
+    levels: 100+
+    click: spawn
+    done-on-click: true
+    lines:
+      - '<b><gradient:#F48854:#FDFA8C>Niveau %superior_island_level_int%</gradient></b>'
+      - ''
+      - '&7Votre île grandit bien.'
+      - ''
+      - '&eClic droit &7: retourner au spawn'
+      - '&8Clic gauche : cacher ce conseil'
+
+  # Suivi dès que la banque de l'île contient quelque chose.
+  banque:
+    levels: 10+
+    click: is bank
+    done:
+      - '%superior_island_bank_raw% > 0'
+    lines:
+      - '<b><gradient:#F48854:#FDFA8C>La banque de l''île</gradient></b>'
+      - ''
+      - '&7Déposez-y de l''argent : il sert à'
+      - '&7tous les membres de l''île.'
+      - ''
+      - '&eClic droit &7: ouvrir la banque'
+      - '&8Clic gauche : cacher ce conseil'
+
+  # Seul sur son île : disparaît avec « members » quand quelqu'un la rejoint.
+  inviter:
+    levels: 10-99
+    members: 1
+    lines:
+      - '<b><gradient:#F48854:#FDFA8C>Jouez avec vos amis</gradient></b>'
+      - ''
+      - '&7À plusieurs, l''île grandit &ebien plus vite&7.'
+      - '&7Invitez un ami avec'
+      - '&e/is invite <pseudo>'
+      - ''
+      - '&8Clic : cacher ce conseil'
+
   # Île de départ.
   bienvenue:
     levels: 0-9
     click: help
+    done-on-click: true
     lines:
-      - '<b><gradient:#F48854:#FDFA8C>Bienvenue sur ton île</gradient></b>'
+      - '<b><gradient:#F48854:#FDFA8C>Bienvenue sur votre île</gradient></b>'
       - ''
-      - '&7Prends le temps de faire le tour de'
-      - '&7ton île : tout commence ici.'
+      - '&7Prenez le temps de faire le tour de'
+      - '&7votre île : tout commence ici.'
       - ''
       - '&eClic droit &7: ouvrir l''aide'
       - '&8Clic gauche : cacher ce conseil'
 
   # Condition évaluée avec PlaceholderAPI, mise à jour toutes les 10 secondes.
   monde:
-    levels: 10+
     conditions:
       - '%player_world% == world'
     lines:
-      - '<b><gradient:#F48854:#FDFA8C>Ton monde</gradient></b>'
+      - '<b><gradient:#F48854:#FDFA8C>Votre monde</gradient></b>'
       - ''
       - '&e%player_world%'
       - ''
       - '&8Clic : cacher ce conseil'
-
-  # Seul sur son île.
-  inviter:
-    levels: 10+
-    members: 1
-    lines:
-      - '<b><gradient:#F48854:#FDFA8C>Joue avec tes amis</gradient></b>'
-      - ''
-      - '&7À plusieurs, l''île grandit &ebien plus vite&7.'
-      - '&7Invite un ami avec'
-      - '&e/is invite <pseudo>'
-      - ''
-      - '&8Clic : cacher ce conseil'
-
-  classement:
-    levels: 100+
-    click: spawn
-    lines:
-      - '<b><gradient:#F48854:#FDFA8C>Niveau %superior_island_level%</gradient></b>'
-      - ''
-      - '&7Ton île compte parmi les grandes.'
-      - ''
-      - '&eClic droit &7: retourner au spawn'
-      - '&8Clic gauche : cacher ce conseil'

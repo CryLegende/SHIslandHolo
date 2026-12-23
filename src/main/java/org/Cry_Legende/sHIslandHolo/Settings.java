@@ -88,10 +88,6 @@ record Settings(int refreshTicks, boolean homeAnchor, Vector position, int viewD
                 if (lines.isEmpty()) {
                     throw new IllegalArgumentException("aucune ligne");
                 }
-                List<Condition> conditions = new ArrayList<>();
-                for (String condition : tip.getStringList("conditions")) {
-                    conditions.add(Condition.parse(condition));
-                }
                 Vector position = null;
                 if (tip.isSet("position")) {
                     position = parseVector(tip.getString("position"));
@@ -104,12 +100,21 @@ record Settings(int refreshTicks, boolean homeAnchor, Vector position, int viewD
                     click = click.substring(1);
                 }
                 tips.add(new Tip(id, Range.parse(tip.getString("levels")), Range.parse(tip.getString("members")),
-                        List.copyOf(conditions), List.copyOf(lines), click.isBlank() ? null : click, position));
+                        conditions(tip, "conditions"), conditions(tip, "done"), tip.getBoolean("done-on-click"),
+                        List.copyOf(lines), click.isBlank() ? null : click, position));
             } catch (IllegalArgumentException e) {
                 logger.warning("Conseil « " + id + " » ignoré : " + e.getMessage());
             }
         }
         return List.copyOf(tips);
+    }
+
+    private static List<Condition> conditions(ConfigurationSection tip, String key) {
+        List<Condition> conditions = new ArrayList<>();
+        for (String condition : tip.getStringList(key)) {
+            conditions.add(Condition.parse(condition));
+        }
+        return List.copyOf(conditions);
     }
 
     private static double clamp(double value, double min, double max) {

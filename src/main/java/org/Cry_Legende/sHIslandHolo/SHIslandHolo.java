@@ -171,7 +171,7 @@ public class SHIslandHolo extends JavaPlugin implements TabCompleter {
         }
         if (args.length > 0 && args[0].equalsIgnoreCase("cacher")) {
             if (!holos.hide(player)) {
-                messages.send(player, "nothing-shown");
+                messages.send(player, holos.onOwnIsland(player) ? "all-done" : "nothing-shown");
             }
             return true;
         }
@@ -180,7 +180,7 @@ public class SHIslandHolo extends JavaPlugin implements TabCompleter {
             messages.send(player, "no-island");
             return true;
         }
-        messages.send(player, holos.restore(player) ? "tips-restored" : "nothing-hidden");
+        messages.send(player, holos.restore(player));
         return true;
     }
 

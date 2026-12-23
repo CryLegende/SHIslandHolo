@@ -62,9 +62,10 @@ record Condition(String left, String operator, String right) {
         return placeholderApi ? PlaceholderAPI.setPlaceholders(player, text).trim() : null;
     }
 
+    /** « 1 250 » (espaces entre les milliers) et « 12,5 » sont des nombres. */
     private static Double number(String text) {
         try {
-            return Double.parseDouble(text.replace(',', '.'));
+            return Double.parseDouble(text.replaceAll("(?<=\\d)[ \\u00a0\\u202f](?=\\d{3})", "").replace(',', '.'));
         } catch (NumberFormatException e) {
             return null;
         }

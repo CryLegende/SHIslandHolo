@@ -8,25 +8,28 @@
 # ============================================================================
 
 # Un conseil jamais vu vient d'apparaître sur l'île du joueur.
-new-tip: '&7&l« &e&lSH &8&l» &7Un &enouveau conseil &7vient d''apparaître sur ton île.'
+new-tip: '&7&l« &e&lSH &8&l» &7Un &enouveau conseil &7vient d''apparaître sur votre île.'
 
 # Le joueur a caché un conseil (clic ou /conseil cacher).
 tip-hidden: '&7&l« &e&lSH &8&l» &7Conseil caché. &e/conseil &7les réaffiche tous.'
 
 # /conseil : les conseils cachés sont de nouveau affichés.
-tips-restored: '&7&l« &a&lSH &8&l» &7Tes conseils d''île sont de nouveau &aaffichés&7.'
+tips-restored: '&7&l« &a&lSH &8&l» &7Vos conseils d''île sont de nouveau &aaffichés&7.'
 
 # /conseil alors qu'aucun conseil n'est caché.
-nothing-hidden: '&7&l« &e&lSH &8&l» &7Aucun conseil n''est caché : ils s''affichent quand tu es &esur ton île&7.'
+nothing-hidden: '&7&l« &e&lSH &8&l» &7Aucun conseil caché, ils s''affichent &esur votre île&7.'
+
+# /conseil sur son île, quand il n'y a plus rien à montrer : tous les conseils de son niveau sont suivis.
+all-done: '&7&l« &a&lSH &8&l» &7Vous avez suivi &atous les conseils &7de votre île.'
 
 # /conseil cacher alors qu'aucun conseil n'est affiché.
-nothing-shown: '&7&l« &c&lSH &8&l» &7Aucun conseil n''est affiché : va &csur ton île &7pour en voir un.'
+nothing-shown: '&7&l« &c&lSH &8&l» &7Aucun conseil n''est affiché, ils sont &csur votre île&7.'
 
 # /conseil sans île.
-no-island: '&7&l« &c&lSH &8&l» &7Tu n''as pas encore d''&cîle&7.'
+no-island: '&7&l« &c&lSH &8&l» &7Vous n''avez pas encore d''&cîle&7.'
 
 players-only: '&7&l« &c&lSH &8&l» &7Commande réservée aux &cjoueurs&7.'
-no-permission: '&7&l« &c&lSH &8&l» &7Tu n''as pas la &cpermission &7d''utiliser cette commande.'
+no-permission: '&7&l« &c&lSH &8&l» &7Vous n''avez pas la &cpermission&7.'
 admin-usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shislandholo reload'
 reloaded: '&7&l« &a&lSH &8&l» &7Configuration rechargée : &a{tips} conseils&7.'
 reload-failed: '&7&l« &c&lSH &8&l» &7Rechargement annulé : &c{file} &7est illisible (&c{error}&7). L''ancienne configuration est gardée.'
