@@ -1,6 +1,6 @@
 package org.Cry_Legende.sHIslandHolo;
 
-import me.clip.placeholderapi.PlaceholderAPI;
+import org.Cry_Legende.socle.Variables;
 import org.bukkit.entity.Player;
 
 import java.util.Locale;
@@ -59,7 +59,7 @@ record Condition(String left, String operator, String right) {
         if (text.indexOf('%') < 0) {
             return text;
         }
-        return placeholderApi ? PlaceholderAPI.setPlaceholders(player, text).trim() : null;
+        return placeholderApi ? Variables.remplacer(player, text).trim() : null;
     }
 
     /** « 1 250 » (espaces entre les milliers) et « 12,5 » sont des nombres. */
