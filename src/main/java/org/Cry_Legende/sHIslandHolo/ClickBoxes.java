@@ -18,6 +18,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDe
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
 import io.github.retrooper.packetevents.util.SpigotReflectionUtil;
+import org.Cry_Legende.socle.Numeros;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
@@ -41,9 +42,9 @@ import java.util.logging.Logger;
 final class ClickBoxes {
 
     // Métadonnées d'une entité interaction (depuis 1.19.4) : largeur, hauteur, réponse au clic
-    private static final int WIDTH = 8;
-    private static final int HEIGHT = 9;
-    private static final int RESPONSIVE = 10;
+    private static final int WIDTH = Numeros.ZONE_LARGEUR;
+    private static final int HEIGHT = Numeros.ZONE_HAUTEUR;
+    private static final int RESPONSIVE = Numeros.ZONE_REPOND;
 
     /** Zone d'un hologramme, visible de son seul propriétaire. */
     record Box(int entityId, UUID entityUuid, UUID owner, Location location, float width, float height) {
