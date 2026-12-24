@@ -20,6 +20,7 @@
 #    /shislandholo reload        Recharge config.yml, tips.yml et messages.yml.
 #                                Un fichier invalide annule le rechargement : l'ancienne
 #                                configuration et les hologrammes restent en place.
+#                                Une option inconnue ou mal écrite est dite en console.
 #
 #  Permissions :
 #    shislandholo.conseil        /conseil (tout le monde par défaut)

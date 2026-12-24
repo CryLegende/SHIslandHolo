@@ -1,10 +1,15 @@
 package org.Cry_Legende.sHIslandHolo;
 
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -19,10 +24,65 @@ class ConseilsTest {
         return Condition.parse(comparaison).test(null, false);
     }
 
-    private static List<Tip> livres() {
+    private final List<String> avis = new ArrayList<>();
+
+    private List<Tip> lire(YamlConfiguration tips) {
+        Logger log = Logger.getAnonymousLogger();
+        log.setUseParentHandlers(false);
+        log.addHandler(new Handler() {
+            @Override
+            public void publish(LogRecord ligne) {
+                avis.add(ligne.getMessage());
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        });
         YamlConfiguration config = YamlConfiguration.loadConfiguration(new File("src/main/resources/config.yml"));
-        YamlConfiguration tips = YamlConfiguration.loadConfiguration(new File("src/main/resources/tips.yml"));
-        return Settings.load(config, tips.getConfigurationSection("tips"), Logger.getLogger("test")).tips();
+        return Settings.load(config, tips.getConfigurationSection("tips"), log, son -> null).tips();
+    }
+
+    private List<Tip> livres() {
+        List<Tip> tips = lire(YamlConfiguration.loadConfiguration(new File("src/main/resources/tips.yml")));
+        assertEquals(List.of(), avis, "les fichiers du jar se lisent sans un avertissement");
+        return tips;
+    }
+
+    /** Fichier d'un vrai serveur, sur demande : -Dshislandholo.fichier=chemin/tips.yml */
+    @Test
+    @EnabledIfSystemProperty(named = "shislandholo.fichier", matches = ".+")
+    void leFichierDuServeurNaPasDeFaute() {
+        assertFalse(lire(YamlConfiguration.loadConfiguration(new File(System.getProperty("shislandholo.fichier")))).isEmpty());
+        assertEquals("", String.join("\n", avis));
+    }
+
+    @Test
+    void uneFauteEstDite() throws InvalidConfigurationException {
+        YamlConfiguration tips = new YamlConfiguration();
+        tips.loadFromString("""
+                tips:
+                  a:
+                    level: 100+
+                    lines:
+                    - x
+                  b:
+                    levels: cent
+                    lines:
+                    - x
+                  c: texte
+                """);
+        List<Tip> lus = lire(tips);
+        assertEquals(1, lus.size());
+        assertTrue(lus.getFirst().matches(null, 1, 1, false), "« level » n'est pas lu : le conseil se montre à tous");
+        assertEquals(List.of(
+                "tips.yml, conseil « a » : option « level » inconnue (levels, members, conditions, done, done-on-click, lines, click, position)",
+                "tips.yml, conseil « b » ignoré : « cent » illisible, écrire « 0-71 », « 150+ » ou « 300 »",
+                "tips.yml, conseil « c » ignoré : pas une section"), avis);
     }
 
     @Test

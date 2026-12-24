@@ -113,7 +113,12 @@ public class SHIslandHolo extends JavaPlugin implements TabCompleter {
         YamlConfiguration config = readYaml("config.yml");
         YamlConfiguration tips = readYaml("tips.yml");
         YamlConfiguration loadedMessages = readYaml("messages.yml");
-        return new Loaded(Settings.load(config, tips.getConfigurationSection("tips"), getLogger()), new Messages(loadedMessages));
+        return new Loaded(settings(config, tips), new Messages(loadedMessages));
+    }
+
+    private Settings settings(YamlConfiguration config, YamlConfiguration tips) {
+        return Settings.load(config, tips.getConfigurationSection("tips"), getLogger(),
+                name -> NomsJeu.son(name, getLogger(), "config.yml, new-tip.sound"));
     }
 
     /**

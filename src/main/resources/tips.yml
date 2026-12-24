@@ -14,6 +14,10 @@
 #    members     Membres de l'île, chef compris.  « 1 », « 2+ », « 1-3 »
 #    conditions  Liste de comparaisons évaluées avec PlaceholderAPI pour le
 #                joueur. Toutes doivent être vraies.
+#                Opérateurs : ==  !=  >=  <=  >  <  contains (une espace de
+#                chaque côté). Les nombres se comparent comme des nombres, le
+#                reste comme du texte (sans tenir compte des majuscules).
+#                Exemple : '%player_world% == world'
 #    done        Mêmes comparaisons, vraies quand le joueur a fait ce que
 #                demande le conseil : il disparaît tout seul, le suivant
 #                prend sa place, et il ne revient pas même si elles redeviennent
@@ -24,18 +28,13 @@
 #                joueur (votes, métiers) seulement pour lui.
 #    done-on-click  true : le conseil est suivi dès que le joueur a cliqué
 #                droit (il demandait seulement d'ouvrir « click »).
-#                Opérateurs : ==  !=  >=  <=  >  <  contains
-#                Les nombres se comparent comme des nombres, le reste comme
-#                du texte (sans tenir compte des majuscules).
-#                Exemple : '%player_world% == world'
 #    lines       Lignes de l'hologramme. Codes & et balises MiniMessage
 #                (<gradient:...>, <b>...) acceptés, placeholders aussi.
 #    click       Commande lancée par le joueur au clic droit, sans « / ».
 #                Sans cette clé, le clic droit cache le conseil comme le
 #                clic gauche.
 #    position    Position fixe par rapport au centre de l'île, « x,y,z ».
-#                Par défaut : hologram.anchor de config.yml (devant le
-#                point d'apparition de l'île).
+#                Par défaut : celle de config.yml (hologram.anchor).
 #
 #  Le nom d'un conseil (bienvenue, monde...) sert à retenir ceux que le joueur
 #  a cachés ou déjà vus : le renommer le fait réapparaître chez tout le monde.

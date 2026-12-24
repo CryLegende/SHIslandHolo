@@ -1,9 +1,6 @@
 package org.Cry_Legende.sHIslandHolo;
 
-import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Color;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -13,6 +10,7 @@ import org.bukkit.util.Vector;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 import java.util.logging.Logger;
 
 /**
@@ -20,14 +18,19 @@ import java.util.logging.Logger;
  *
  * @param homeAnchor vrai : hologramme devant le point d'apparition de l'île ; faux : centre de l'île + position
  * @param background null pour le fond par défaut de Minecraft
- * @param sound      clé du son (« block.note_block.pling »), ou null
+ * @param sound      son d'un nouveau conseil, ou null
  */
 record Settings(int refreshTicks, boolean homeAnchor, Vector position, int viewDistance, Display.Billboard billboard, Color background,
                 boolean textShadow, float scale, int placeholderRefreshMs, Placement.Rules placement,
                 boolean clickBox, float clickWidth, float lineHeight, long clickCooldownMs, boolean announce,
-                String sound, float soundVolume, float soundPitch, List<Tip> tips) {
+                Sound sound, float soundVolume, float soundPitch, List<Tip> tips) {
 
-    static Settings load(FileConfiguration config, ConfigurationSection tipsSection, Logger logger) {
+    /** Clés d'un conseil : une autre est signalée. */
+    private static final List<String> TIP_KEYS = List.of("levels", "members", "conditions", "done", "done-on-click", "lines", "click",
+            "position");
+
+    /** @param sounds son du jeu d'après son nom, null (et un avertissement) s'il n'existe pas */
+    static Settings load(FileConfiguration config, ConfigurationSection tipsSection, Logger logger, Function<String, Sound> sounds) {
         Vector position = parseVector(config.getString("hologram.position", "0,4,8"));
         if (position == null) {
             logger.warning("hologram.position invalide, « 0,4,8 » utilisé.");
@@ -40,12 +43,12 @@ record Settings(int refreshTicks, boolean homeAnchor, Vector position, int viewD
             logger.warning("hologram.billboard invalide, CENTER utilisé.");
             billboard = Display.Billboard.CENTER;
         }
-        String anchor = config.getString("hologram.anchor", "home").trim().toLowerCase(Locale.ROOT);
+        String anchor = config.getString("hologram.anchor", "center").trim().toLowerCase(Locale.ROOT);
         if (!anchor.equals("home") && !anchor.equals("center")) {
-            logger.warning("hologram.anchor invalide (« " + anchor + " »), home utilisé.");
-            anchor = "home";
+            logger.warning("hologram.anchor invalide (« " + anchor + " »), center utilisé.");
+            anchor = "center";
         }
-        String sound = config.getString("new-tip.sound", "block.note_block.harp");
+        String sound = config.getString("new-tip.sound", "").trim();
         return new Settings(
                 Math.max(1, config.getInt("refresh-seconds", 3)) * 20,
                 anchor.equals("home"),
@@ -67,7 +70,7 @@ record Settings(int refreshTicks, boolean homeAnchor, Vector position, int viewD
                 (float) config.getDouble("click-box.line-height", 0.25),
                 Math.max(0, config.getLong("click-box.cooldown-ms", 500)),
                 config.getBoolean("new-tip.announce", true),
-                soundKey(sound, logger),
+                sound.isEmpty() || sound.equalsIgnoreCase("none") ? null : sounds.apply(sound),
                 (float) Math.clamp(config.getDouble("new-tip.sound-volume", 0.5), 0, 4),
                 (float) Math.clamp(config.getDouble("new-tip.sound-pitch", 1.2), 0.5, 2),
                 loadTips(tipsSection, logger));
@@ -82,7 +85,13 @@ record Settings(int refreshTicks, boolean homeAnchor, Vector position, int viewD
         for (String id : section.getKeys(false)) {
             ConfigurationSection tip = section.getConfigurationSection(id);
             if (tip == null) {
+                logger.warning("tips.yml, conseil « " + id + " » ignoré : pas une section");
                 continue;
+            }
+            for (String key : tip.getKeys(false)) {
+                if (!TIP_KEYS.contains(key)) {
+                    logger.warning("tips.yml, conseil « " + id + " » : option « " + key + " » inconnue (" + String.join(", ", TIP_KEYS) + ")");
+                }
             }
             try {
                 List<String> lines = tip.getStringList("lines");
@@ -104,7 +113,7 @@ record Settings(int refreshTicks, boolean homeAnchor, Vector position, int viewD
                         conditions(tip, "conditions"), conditions(tip, "done"), tip.getBoolean("done-on-click"),
                         List.copyOf(lines), click.isBlank() ? null : click, position));
             } catch (IllegalArgumentException e) {
-                logger.warning("Conseil « " + id + " » ignoré : " + e.getMessage());
+                logger.warning("tips.yml, conseil « " + id + " » ignoré : " + e.getMessage());
             }
         }
         return List.copyOf(tips);
@@ -136,27 +145,6 @@ record Settings(int refreshTicks, boolean homeAnchor, Vector position, int viewD
         } catch (NumberFormatException e) {
             return null;
         }
-    }
-
-    /**
-     * Clé du son jouée au joueur : le nom du jeu (« block.note_block.harp ») ou l'ancien nom (BLOCK_NOTE_BLOCK_HARP).
-     * Vide ou « none » : aucun son.
-     */
-    private static String soundKey(String raw, Logger logger) {
-        if (raw == null || raw.isBlank() || raw.trim().equalsIgnoreCase("none")) {
-            return null;
-        }
-        String name = raw.trim();
-        if (name.indexOf('.') >= 0 || name.indexOf(':') >= 0) {
-            return name.toLowerCase(Locale.ROOT);
-        }
-        Sound sound = NomsJeu.son(name, null, null);
-        NamespacedKey key = sound == null ? null : Registry.SOUND_EVENT.getKey(sound);
-        if (key == null) {
-            logger.warning("new-tip.sound invalide (« " + raw + " »), aucun son.");
-            return null;
-        }
-        return key.asString();
     }
 
     private static Color parseBackground(String text, Logger logger) {

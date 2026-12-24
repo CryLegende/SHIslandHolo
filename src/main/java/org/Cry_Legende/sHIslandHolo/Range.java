@@ -12,15 +12,19 @@ record Range(int min, int max) {
             return ANY;
         }
         String value = text.trim();
-        if (value.endsWith("+")) {
-            return new Range(Integer.parseInt(value.substring(0, value.length() - 1).trim()), Integer.MAX_VALUE);
+        try {
+            if (value.endsWith("+")) {
+                return new Range(Integer.parseInt(value.substring(0, value.length() - 1).trim()), Integer.MAX_VALUE);
+            }
+            int dash = value.indexOf('-', 1);
+            if (dash > 0) {
+                return new Range(Integer.parseInt(value.substring(0, dash).trim()), Integer.parseInt(value.substring(dash + 1).trim()));
+            }
+            int exact = Integer.parseInt(value);
+            return new Range(exact, exact);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("« " + value + " » illisible, écrire « 0-71 », « 150+ » ou « 300 »");
         }
-        int dash = value.indexOf('-', 1);
-        if (dash > 0) {
-            return new Range(Integer.parseInt(value.substring(0, dash).trim()), Integer.parseInt(value.substring(dash + 1).trim()));
-        }
-        int exact = Integer.parseInt(value);
-        return new Range(exact, exact);
     }
 
     boolean contains(int value) {

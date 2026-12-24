@@ -41,7 +41,7 @@ Utilisé sur : **Opale**.
 |---|---|---|---|
 | `/conseil` | `/conseils` | Réaffiche tous les conseils cachés, et ceux qui étaient suivis mais ne le sont plus. | `shislandholo.conseil` |
 | `/conseil cacher` | `/conseils cacher` | Cache le conseil affiché (joueurs Bedrock, sans clic). | `shislandholo.conseil` |
-| `/shislandholo reload` | — | Recharge les trois fichiers ; un fichier invalide annule le rechargement et garde la configuration en place. | `shislandholo.admin.reload` |
+| `/shislandholo reload` | — | Recharge les trois fichiers ; un fichier invalide annule le rechargement et garde la configuration en place. Une option inconnue ou mal écrite est dite en console. | `shislandholo.admin.reload` |
 
 ## Permissions
 
