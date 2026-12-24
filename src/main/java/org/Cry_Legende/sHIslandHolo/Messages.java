@@ -1,6 +1,6 @@
 package org.Cry_Legende.sHIslandHolo;
 
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.Cry_Legende.socle.Couleurs;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -8,8 +8,6 @@ import org.bukkit.configuration.file.YamlConfiguration;
  * Messages du chat, lus dans messages.yml. Un message vide n'est pas envoyé.
  */
 final class Messages {
-
-    private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacyAmpersand();
 
     private final YamlConfiguration file;
 
@@ -27,6 +25,6 @@ final class Messages {
         for (int i = 0; i + 1 < replacements.length; i += 2) {
             text = text.replace("{" + replacements[i] + "}", replacements[i + 1]);
         }
-        to.sendMessage(LEGACY.deserialize(text));
+        to.sendMessage(Couleurs.composant(text));
     }
 }

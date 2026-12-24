@@ -10,9 +10,9 @@
 #  Clic droit : lance la commande du conseil (clé « click »), ou le cache
 #  s'il n'en a pas. Les conseils cachés sont retenus par joueur.
 #
-#  L'hologramme se place devant le point d'apparition de l'île (/is sethome),
-#  à portée de clic du joueur qui y arrive. Quand des blocs occupent sa place,
-#  il prend la place libre la plus proche (section « placement »).
+#  L'hologramme se place au centre de l'île avec un décalage, ou devant son
+#  point d'apparition (/is sethome) : hologram.anchor. Quand des blocs occupent
+#  sa place, il prend la place libre la plus proche (section « placement »).
 #
 #  Commandes :
 #    /conseil (alias /conseils)  Réaffiche tous les conseils cachés.

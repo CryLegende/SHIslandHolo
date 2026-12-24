@@ -20,7 +20,6 @@
 
     <properties>
         <socle.paquet>org.Cry_Legende.sHIslandHolo.socle</socle.paquet>
-        <junit.version>5.12.2</junit.version>
     </properties>
 
     <build>

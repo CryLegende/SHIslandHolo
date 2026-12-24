@@ -6,7 +6,7 @@
 
 *Conseils en hologramme sur l'île du joueur, choisis selon sa progression et cachés d'un clic.*
 
-<img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
+<img src="https://img.shields.io/badge/Paper-26.4-f2a900?style=for-the-badge" alt="Paper 26.4"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
 </div>
 
@@ -23,7 +23,7 @@ Quand un joueur se trouve sur sa propre île, un hologramme FancyHolograms visib
 - Les conseils cachés, suivis et déjà vus sont retenus par joueur (données du joueur, rien en base).
 - Un conseil jamais vu est annoncé dans le chat, sauf le tout premier.
 - Les hologrammes ne sont pas sauvegardés par FancyHolograms : ils sont recréés à chaque passage sur l'île et retirés quand le joueur la quitte.
-- L'hologramme se place devant le point d'apparition de l'île (`/is sethome`), dans la direction de son regard, à 3,5 blocs : un joueur en survie qui arrive sur l'île le clique sans bouger. `hologram.anchor: center` place l'hologramme au centre de l'île, avec un décalage (`hologram.position`), et un conseil peut garder sa propre position (`position` dans `tips.yml`).
+- L'hologramme se place au centre de l'île, avec un décalage (`hologram.position`). `hologram.anchor: home` le place devant le point d'apparition de l'île (`/is sethome`), dans la direction de son regard, à 3,5 blocs : un joueur en survie qui arrive sur l'île le clique sans bouger. Un conseil peut garder sa propre position (`position` dans `tips.yml`).
 - Hologramme enfoui (île construite à sa place) : à sa création, il prend la place libre la plus proche, d'abord celles encore à portée de clic, puis plus haut, puis autour du joueur. La recherche ne se fait qu'à la création, jamais en continu, et ne charge aucun chunk.
 
 La zone cliquable est une entité « interaction » envoyée en paquets au seul joueur concerné : elle n'existe pas côté serveur.
@@ -49,7 +49,7 @@ Utilisé sur : **Opale**.
 |---|---|---|
 | `shislandholo.conseil` | Utiliser `/conseil` | `true` |
 | `shislandholo.admin` | Toutes les commandes d'administration (parent de la suivante) | `op` |
-| `shislandholo.admin.reload` | Recharger la configuration, les conseils et les messages | `false` |
+| `shislandholo.admin.reload` | Recharger la configuration, les conseils et les messages | `op` |
 
 ## Configuration
 

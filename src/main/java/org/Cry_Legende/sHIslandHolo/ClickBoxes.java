@@ -61,11 +61,6 @@ final class ClickBoxes {
         logger = log;
     }
 
-    /** Faux une fois les zones cliquables coupées par une erreur de PacketEvents. */
-    static boolean available() {
-        return !broken;
-    }
-
     private static void fail(Throwable e) {
         if (broken) {
             return;

@@ -12,9 +12,11 @@ commands:
     description: Réafficher les conseils cachés, ou cacher celui qui est affiché.
     usage: /<command> [cacher]
     aliases: [conseils]
+    permission: shislandholo.conseil
   shislandholo:
     description: Administration de SHIslandHolo.
     usage: /<command> reload
+    permission: shislandholo.admin.reload
 
 permissions:
   shislandholo.conseil:
@@ -27,4 +29,4 @@ permissions:
       shislandholo.admin.reload: true
   shislandholo.admin.reload:
     description: Recharger la configuration, les conseils et les messages.
-    default: false
+    default: op
