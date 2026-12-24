@@ -35,9 +35,9 @@ import java.util.logging.Logger;
  * envoyée quand FancyHolograms lui montre son hologramme et retirée quand il le cache.
  * Les clics arrivent sur le thread réseau : seules des maps concurrentes y sont lues.
  * <p>
- * Seule classe qui parle au protocole (PacketEvents). À la première erreur (PacketEvents ou le jeu mis à jour
+ * Seule classe qui parle au protocole (PacketEvents). À la première erreur de notre côté (PacketEvents ou le jeu mis à jour
  * sans elle), les zones cliquables sont coupées avec un avertissement dans la console : les conseils restent
- * affichés et /conseil cacher marche toujours.
+ * affichés et /conseil cacher marche toujours. Un paquet abîmé venu d'un client, lui, est seulement ignoré.
  */
 final class ClickBoxes {
 
@@ -108,8 +108,10 @@ final class ClickBoxes {
                 }
                 try {
                     receive(event, onClick);
-                } catch (Throwable e) {
+                } catch (LinkageError e) {
                     fail(e);
+                } catch (RuntimeException ignored) {
+                    // Paquet tronqué ou faux d'un client modifié : un seul joueur ne coupe pas les zones de tous les autres
                 }
             }
         });
