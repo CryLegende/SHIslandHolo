@@ -25,8 +25,9 @@ public class SHIslandHolo extends JavaPlugin implements TabCompleter {
 
     private static final String RELOAD = "shislandholo.admin.reload";
 
-    private Settings settings;
-    private Messages messages;
+    // Remplacés d'un coup par le rechargement, lus aussi depuis les threads des mondes
+    private volatile Settings settings;
+    private volatile Messages messages;
     private ClickBoxes boxes;
     private HoloService holos;
     private BukkitTask refreshTask;

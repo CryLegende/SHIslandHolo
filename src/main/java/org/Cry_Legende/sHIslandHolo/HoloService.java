@@ -19,16 +19,18 @@ import org.bukkit.persistence.PersistentDataType;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Un hologramme par joueur connecté qui se trouve sur sa propre île : le premier conseil qui lui correspond.
  * Les hologrammes ne sont pas sauvegardés par FancyHolograms, ils sont recréés à chaque passage sur l'île.
- * Tout ici tourne sur le thread principal, sauf onShown/onHidden.
+ * Tout ici tourne sur le thread principal, sauf onShown/onHidden et ce que fait un joueur (/conseil, départ), sur le thread de
+ * son monde.
  */
 final class HoloService {
 
@@ -51,11 +53,11 @@ final class HoloService {
     private final NamespacedKey doneKey;
     private final NamespacedKey seenKey;
     private final Dimension normal;
-    private final Map<UUID, Shown> shown = new HashMap<>();
-    private final Map<UUID, Long> lastClick = new HashMap<>();
+    private final Map<UUID, Shown> shown = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> lastClick = new ConcurrentHashMap<>();
     // Chaque hologramme a son propre nom : FancyHolograms cache l'ancien en différé (HologramHideEvent sur son
-    // thread), et sous un nom partagé cet événement retirait la zone cliquable du conseil suivant.
-    private long sequence;
+    // thread), et sous un nom partagé cet événement retirerait la zone cliquable du conseil suivant.
+    private final AtomicLong sequence = new AtomicLong();
 
     HoloService(SHIslandHolo plugin, ClickBoxes boxes) {
         this.plugin = plugin;
@@ -166,7 +168,7 @@ final class HoloService {
     }
 
     private void show(Player player, Tip tip, Location wanted, Location location, float height, Settings settings) {
-        String name = PREFIX + player.getUniqueId() + "_" + (++sequence);
+        String name = PREFIX + player.getUniqueId() + "_" + sequence.incrementAndGet();
         TextHologramData data = new TextHologramData(name, location);
         data.setText(new ArrayList<>(tip.lines()));
         data.setPersistent(false);
