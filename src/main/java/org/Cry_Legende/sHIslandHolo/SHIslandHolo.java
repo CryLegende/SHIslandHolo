@@ -3,6 +3,8 @@ package org.Cry_Legende.sHIslandHolo;
 import com.bgsoftware.superiorskyblock.api.SuperiorSkyblockAPI;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import org.Cry_Legende.socle.FichierConfig;
+import org.Cry_Legende.socle.FichierYaml;
+import org.Cry_Legende.socle.NomsJeu;
 import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -15,11 +17,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 
@@ -37,21 +35,12 @@ public class SHIslandHolo extends JavaPlugin implements TabCompleter {
     @Override
     public void onEnable() {
         Socle.demarrer(this);
-        saveResourceIfAbsent("tips.yml");
         placeholderApi = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI");
 
         boxes = new ClickBoxes(getLogger());
         holos = new HoloService(this, boxes);
-        try {
-            Loaded loaded = readFiles();
-            settings = loaded.settings();
-            messages = loaded.messages();
-        } catch (ConfigException e) {
-            getLogger().severe("Fichier " + e.getFile() + " illisible, valeurs du jar utilisées : " + e.getMessage());
-            YamlConfiguration config = bundled("config.yml");
-            settings = Settings.load(config, bundled("tips.yml").getConfigurationSection("tips"), getLogger());
-            messages = new Messages(bundled("messages.yml"));
-        }
+        settings = settings(startFile("config.yml"), startFile("tips.yml"));
+        messages = new Messages(startFile("messages.yml"));
         boxes.listen((owner, left) -> Bukkit.getScheduler().runTask(this, () -> holos.click(owner, left)));
         getServer().getPluginManager().registerEvents(new IslandListener(this, holos), this);
         for (String name : List.of("conseil", "shislandholo")) {
@@ -122,33 +111,44 @@ public class SHIslandHolo extends JavaPlugin implements TabCompleter {
     }
 
     /**
-     * Fichier du dossier du plugin lu strictement (erreur de syntaxe signalée). config.yml et messages.yml reçoivent
-     * les options nouvelles du jar et prennent ses valeurs par défaut ; tips.yml n'a ni l'un ni l'autre : le complément
-     * du jar rendrait aux conseils les clés qu'on y a retirées.
+     * Fichier du dossier du plugin (créé depuis le jar s'il manque). config.yml et messages.yml reçoivent les options nouvelles
+     * du jar et prennent ses valeurs par défaut ; tips.yml, lui, n'a que les conseils qu'on y a écrits.
      */
     private YamlConfiguration readYaml(String name) throws ConfigException {
         try {
-            if (!name.equals("tips.yml")) {
-                return FichierConfig.charger(this, name);
+            YamlConfiguration yaml = FichierConfig.charger(this, name, "tips");
+            if (name.equals("tips.yml")) {
+                yaml.setDefaults(new YamlConfiguration());
             }
-            YamlConfiguration yaml = new YamlConfiguration();
-            yaml.load(new File(getDataFolder(), name));
             return yaml;
-        } catch (IOException | InvalidConfigurationException e) {
-            // FichierConfig met le nom du fichier devant l'erreur : l'erreur d'origine est dans la cause
-            Throwable shown = e.getCause() instanceof InvalidConfigurationException cause ? cause : e;
-            String reason = shown.getMessage() == null ? shown.toString() : shown.getMessage().lines().findFirst().orElse("");
-            throw new ConfigException(name, reason);
+        } catch (InvalidConfigurationException e) {
+            // La cause dit la même chose sans le nom du fichier, donné à part
+            throw new ConfigException(name, (e.getCause() == null ? e : e.getCause()).getMessage());
+        } catch (IOException e) {
+            throw new ConfigException(name, e.toString());
         }
     }
 
-    private YamlConfiguration bundled(String name) {
-        try (InputStream in = getResource(name)) {
-            return in == null ? new YamlConfiguration()
-                    : YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            return new YamlConfiguration();
+    /** Au démarrage, un fichier illisible est remplacé seul par celui du jar ; les conseils d'exemple, eux, ne se montrent pas. */
+    private YamlConfiguration startFile(String name) {
+        try {
+            return readYaml(name);
+        } catch (ConfigException e) {
+            boolean tips = name.equals("tips.yml");
+            getLogger().severe(name + " illisible, " + (tips ? "aucun conseil affiché" : "celui du jar sert à sa place")
+                    + " jusqu'à la correction (puis /shislandholo reload) : " + e.getMessage());
+            return tips ? new YamlConfiguration() : bundled(name);
         }
+    }
+
+    private static YamlConfiguration bundled(String name) {
+        YamlConfiguration yaml = new YamlConfiguration();
+        try {
+            yaml.loadFromString(FichierYaml.duJar(name));
+        } catch (IOException | InvalidConfigurationException ignored) {
+            // fichier du jar toujours valide
+        }
+        return yaml;
     }
 
     private void startRefreshTask() {
@@ -156,12 +156,6 @@ public class SHIslandHolo extends JavaPlugin implements TabCompleter {
             refreshTask.cancel();
         }
         refreshTask = Bukkit.getScheduler().runTaskTimer(this, holos::refreshAll, 40L, settings.refreshTicks());
-    }
-
-    private void saveResourceIfAbsent(String name) {
-        if (!new File(getDataFolder(), name).exists()) {
-            saveResource(name, false);
-        }
     }
 
     @Override
