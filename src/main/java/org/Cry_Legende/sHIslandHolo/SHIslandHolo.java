@@ -2,6 +2,8 @@ package org.Cry_Legende.sHIslandHolo;
 
 import com.bgsoftware.superiorskyblock.api.SuperiorSkyblockAPI;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
+import org.Cry_Legende.socle.FichierConfig;
+import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -34,6 +36,7 @@ public class SHIslandHolo extends JavaPlugin implements TabCompleter {
 
     @Override
     public void onEnable() {
+        Socle.demarrer(this);
         saveResourceIfAbsent("tips.yml");
         placeholderApi = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI");
 

@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHIslandHolo;
 
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Color;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
